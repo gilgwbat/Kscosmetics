@@ -1282,6 +1282,141 @@
       color: var(--gold);
       border: 1px solid #f5d67b;
     }
+
+    .fin-master-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .fin-master-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fin-master-bar label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .fin-master-bar select,
+    .fin-master-bar input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font: inherit;
+      font-size: 12px;
+      background: var(--soft);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .fin-search-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 540px) {
+      .fin-search-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fin-search-row input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font: inherit;
+      font-size: 12px;
+      background: #fff;
+    }
+
+    .fin-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .fin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 540px;
+    }
+
+    .fin-table th {
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-weight: 800;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .fin-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #f5e3eb;
+      vertical-align: middle;
+    }
+
+    .fin-row-clickable {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .fin-row-clickable:hover {
+      background: #fff5f9;
+    }
+
+    .fin-row-clickable.expanded {
+      background: #fce4ec;
+    }
+
+    .fin-detail-row td {
+      background: #fff9fb;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fin-detail-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .fin-detail-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px dashed #f1d4e0;
+      font-size: 12px;
+    }
+
+    .fin-detail-item:last-child {
+      border-bottom: none;
+    }
   </style>
 </head>
 <body>
@@ -1519,41 +1654,73 @@
         </button>
       </div>
 
-      <!-- PESTAÑA 1 (SOLO SUPER ADMIN): INGRESOS SEMANALES, QUINCENALES Y MENSUALES + DESGLOSE MENUDEO / MAYOREO -->
+      <!-- PESTAÑA 1 (SOLO SUPER ADMIN): INGRESOS CON SELECTOR MAESTRO DE MES, CORTES DÍA/QUINCENA/MES Y TABLA DESPLEGABLE -->
       <div id="adminTabIngresos" style="display:none;">
         <div class="admin-section">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <h4 style="margin:0;">💰 Reporte de Ingresos · Super Admin</h4>
-            <button type="button" class="btn-soft" style="padding:5px 10px; font-size:11px;" onclick="refreshFinancialReport()">🔄 Actualizar cortes</button>
+            <h4 style="margin:0;">💰 Ingresos y Cortes · Super Admin</h4>
+            <button type="button" class="btn-soft" style="padding:5px 10px; font-size:11px;" onclick="refreshFinancialReport()">🔄 Actualizar</button>
           </div>
 
-          <div class="sub-tabs-row" id="finChannelSubTabs">
-            <button type="button" class="sub-tab-btn active" data-channel="all" onclick="setFinChannelFilter('all')">
-              Todos (Menudeo + Mayoreo)
-            </button>
-            <button type="button" class="sub-tab-btn" data-channel="menudeo" onclick="setFinChannelFilter('menudeo')">
-              🛍️ Cuenta Menudeo (Mayor margen)
-            </button>
-            <button type="button" class="sub-tab-btn" data-channel="mayoreo" onclick="setFinChannelFilter('mayoreo')">
-              ★ Cuenta Mayoreo (Clave compartida)
-            </button>
+          <!-- Control Maestro de Mes y Sub-periodo -->
+          <div class="fin-master-bar">
+            <div>
+              <label for="finMasterMonthInput">1. Mes maestro (gobierna los 3 cortes)</label>
+              <input type="month" id="finMasterMonthInput" onchange="onFinMasterMonthChange(this.value)" />
+            </div>
+            <div id="finSubPeriodControlBox"></div>
           </div>
 
-          <div class="fin-kpi-grid" id="finKpiSummaryGrid"></div>
-
+          <!-- Pestañas de Corte: Día / Quincenal / Mensual -->
           <div class="sub-tabs-row" id="finPeriodSubTabs">
-            <button type="button" class="sub-tab-btn active" data-period="semanal" onclick="setFinPeriodTab('semanal')">
-              📅 Desglose Semanal
+            <button type="button" class="sub-tab-btn active" data-period="dia" onclick="setFinPeriodTab('dia')">
+              📅 Corte del Día
             </button>
             <button type="button" class="sub-tab-btn" data-period="quincenal" onclick="setFinPeriodTab('quincenal')">
-              📆 Desglose Quincenal
+              📆 Corte Quincenal
             </button>
             <button type="button" class="sub-tab-btn" data-period="mensual" onclick="setFinPeriodTab('mensual')">
-              🗓️ Desglose Mensual
+              🗓️ Corte Mensual
             </button>
           </div>
 
-          <div id="finPeriodBreakdownList"></div>
+          <!-- Filtro rápido Mayoreo / Menudeo -->
+          <div class="sub-tabs-row" id="finChannelSubTabs">
+            <button type="button" class="sub-tab-btn active" data-channel="all" onclick="setFinChannelFilter('all')">
+              Todos (Mayoreo + Menudeo)
+            </button>
+            <button type="button" class="sub-tab-btn" data-channel="mayoreo" onclick="setFinChannelFilter('mayoreo')">
+              ★ Solo Mayoreo
+            </button>
+            <button type="button" class="sub-tab-btn" data-channel="menudeo" onclick="setFinChannelFilter('menudeo')">
+              🛍️ Solo Menudeo
+            </button>
+          </div>
+
+          <!-- KPIs del Corte Seleccionado -->
+          <div class="fin-kpi-grid" id="finKpiSummaryGrid"></div>
+
+          <!-- Buscador histórico por clienta o fecha exacta -->
+          <div class="fin-search-row">
+            <input
+              type="search"
+              id="finClientSearchInput"
+              placeholder="🔍 Buscar clienta o folio (ej. Mariana, #KS-...)..."
+              oninput="onFinFilterSearchChange()"
+            />
+            <input
+              type="date"
+              id="finExactDateInput"
+              title="Buscar compra por fecha exacta"
+              onchange="onFinExactDateSearch(this.value)"
+            />
+            <button type="button" class="btn-outline" style="padding:7px 10px; font-size:11px;" onclick="clearFinSearchFilters()">
+              Limpiar
+            </button>
+          </div>
+
+          <!-- Tabla Unificada con filas desplegables por clienta -->
+          <div id="finUnifiedTableContainer"></div>
         </div>
       </div>
 
@@ -1919,7 +2086,13 @@
       usersSubTab: "cuentas_canal",
       adminSubTab: "banners",
       finChannelFilter: "all",
-      finPeriodTab: "semanal"
+      finPeriodTab: "dia",
+      finMasterMonth: "",
+      finSelectedDate: "",
+      finSelectedQuincena: "1",
+      finSearchQuery: "",
+      finExactDateFilter: "",
+      expandedOrderFolio: null
     };
 
     const userStores = {
@@ -3439,6 +3612,126 @@
       return "menudeo";
     }
 
+    function toLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function toLocalYM(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function ensureFinDefaults() {
+      const now = new Date();
+      const todayYMD = toLocalYMD(now);
+      const currentYM = toLocalYM(now);
+
+      if (!adminUiState.finMasterMonth) {
+        adminUiState.finMasterMonth = currentYM;
+      }
+      if (!adminUiState.finSelectedDate || !adminUiState.finSelectedDate.startsWith(adminUiState.finMasterMonth)) {
+        if (todayYMD.startsWith(adminUiState.finMasterMonth)) {
+          adminUiState.finSelectedDate = todayYMD;
+        } else {
+          adminUiState.finSelectedDate = `${adminUiState.finMasterMonth}-01`;
+        }
+      }
+      if (!adminUiState.finSelectedQuincena) {
+        adminUiState.finSelectedQuincena = now.getDate() <= 15 ? "1" : "2";
+      }
+    }
+
+    function onFinMasterMonthChange(ymValue) {
+      if (!isAdminAccount() || !ymValue) return;
+      adminUiState.finMasterMonth = ymValue;
+      adminUiState.finExactDateFilter = "";
+      const exactInp = document.getElementById("finExactDateInput");
+      if (exactInp) exactInp.value = "";
+
+      const now = new Date();
+      const todayYMD = toLocalYMD(now);
+      if (todayYMD.startsWith(ymValue)) {
+        adminUiState.finSelectedDate = todayYMD;
+        adminUiState.finSelectedQuincena = now.getDate() <= 15 ? "1" : "2";
+      } else {
+        adminUiState.finSelectedDate = `${ymValue}-01`;
+        adminUiState.finSelectedQuincena = "1";
+      }
+      adminUiState.expandedOrderFolio = null;
+      renderFinancialReport();
+    }
+
+    function onFinDayPickerChange(ymdValue) {
+      if (!isAdminAccount() || !ymdValue) return;
+      adminUiState.finSelectedDate = ymdValue;
+      adminUiState.finMasterMonth = ymdValue.slice(0, 7);
+      const monthInp = document.getElementById("finMasterMonthInput");
+      if (monthInp) monthInp.value = adminUiState.finMasterMonth;
+      adminUiState.expandedOrderFolio = null;
+      renderFinancialReport();
+    }
+
+    function stepFinDay(deltaDays) {
+      if (!isAdminAccount()) return;
+      ensureFinDefaults();
+      const [y, m, d] = adminUiState.finSelectedDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      const nextYMD = toLocalYMD(dt);
+      adminUiState.finSelectedDate = nextYMD;
+      adminUiState.finMasterMonth = nextYMD.slice(0, 7);
+      const monthInp = document.getElementById("finMasterMonthInput");
+      if (monthInp) monthInp.value = adminUiState.finMasterMonth;
+      adminUiState.expandedOrderFolio = null;
+      renderFinancialReport();
+    }
+
+    function onFinQuincenaChange(qVal) {
+      if (!isAdminAccount()) return;
+      adminUiState.finSelectedQuincena = qVal === "2" ? "2" : "1";
+      adminUiState.expandedOrderFolio = null;
+      renderFinancialReport();
+    }
+
+    function onFinFilterSearchChange() {
+      if (!isAdminAccount()) return;
+      const searchEl = document.getElementById("finClientSearchInput");
+      adminUiState.finSearchQuery = (searchEl ? searchEl.value : "").trim().toLowerCase();
+      renderFinancialReport();
+    }
+
+    function onFinExactDateSearch(ymdVal) {
+      if (!isAdminAccount()) return;
+      adminUiState.finExactDateFilter = (ymdVal || "").trim();
+      if (adminUiState.finExactDateFilter) {
+        adminUiState.finMasterMonth = adminUiState.finExactDateFilter.slice(0, 7);
+        adminUiState.finSelectedDate = adminUiState.finExactDateFilter;
+        const monthInp = document.getElementById("finMasterMonthInput");
+        if (monthInp) monthInp.value = adminUiState.finMasterMonth;
+      }
+      renderFinancialReport();
+    }
+
+    function clearFinSearchFilters() {
+      if (!isAdminAccount()) return;
+      adminUiState.finSearchQuery = "";
+      adminUiState.finExactDateFilter = "";
+      const searchEl = document.getElementById("finClientSearchInput");
+      const exactEl = document.getElementById("finExactDateInput");
+      if (searchEl) searchEl.value = "";
+      if (exactEl) exactEl.value = "";
+      renderFinancialReport();
+    }
+
+    function toggleFinOrderRow(folio) {
+      if (!isAdminAccount()) return;
+      adminUiState.expandedOrderFolio = adminUiState.expandedOrderFolio === folio ? null : folio;
+      renderFinancialReport();
+    }
+
     function setFinChannelFilter(channel) {
       if (!isAdminAccount()) return;
       adminUiState.finChannelFilter = channel;
@@ -3451,6 +3744,7 @@
     function setFinPeriodTab(period) {
       if (!isAdminAccount()) return;
       adminUiState.finPeriodTab = period;
+      adminUiState.expandedOrderFolio = null;
       document.querySelectorAll("#finPeriodSubTabs .sub-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.period === period);
       });
@@ -3461,160 +3755,270 @@
       if (!isAdminAccount()) return;
       await loadSharedOrdersFromCloud();
       renderFinancialReport();
-      showToast("Cortes de ingresos actualizados");
+      showToast("Tabla de ingresos y cortes actualizada");
     }
 
     function renderFinancialReport() {
       if (!isAdminAccount()) return;
       const kpiGrid = document.getElementById("finKpiSummaryGrid");
-      const listBox = document.getElementById("finPeriodBreakdownList");
-      if (!kpiGrid || !listBox) return;
+      const tableBox = document.getElementById("finUnifiedTableContainer");
+      const subCtrlBox = document.getElementById("finSubPeriodControlBox");
+      const monthInp = document.getElementById("finMasterMonthInput");
+      if (!kpiGrid || !tableBox || !subCtrlBox) return;
+
+      ensureFinDefaults();
+      if (monthInp) monthInp.value = adminUiState.finMasterMonth;
+
+      const periodTab = adminUiState.finPeriodTab || "dia";
+      const [mYear, mMonth] = adminUiState.finMasterMonth.split("-").map(Number);
+      const lastDayOfMonth = new Date(mYear, mMonth, 0).getDate();
+      const monthNamesFull = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+      ];
+      const monthLabel = `${monthNamesFull[mMonth - 1]} ${mYear}`;
+
+      // Render dynamic sub-selector according to Día / Quincenal / Mensual
+      if (periodTab === "dia") {
+        subCtrlBox.innerHTML = `
+          <label>2. Día específico del corte</label>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button type="button" class="btn-soft" style="padding:7px 9px;" onclick="stepFinDay(-1)" title="Día anterior">‹</button>
+            <input type="date" value="${adminUiState.finSelectedDate}" onchange="onFinDayPickerChange(this.value)" />
+            <button type="button" class="btn-soft" style="padding:7px 9px;" onclick="stepFinDay(1)" title="Día siguiente">›</button>
+          </div>
+        `;
+      } else if (periodTab === "quincenal") {
+        subCtrlBox.innerHTML = `
+          <label>2. Quincena de ${monthLabel}</label>
+          <select onchange="onFinQuincenaChange(this.value)">
+            <option value="1" ${adminUiState.finSelectedQuincena === "1" ? "selected" : ""}>1ª Quincena (1 al 15 de ${monthNamesFull[mMonth - 1]})</option>
+            <option value="2" ${adminUiState.finSelectedQuincena === "2" ? "selected" : ""}>2ª Quincena (16 al ${lastDayOfMonth} de ${monthNamesFull[mMonth - 1]})</option>
+          </select>
+        `;
+      } else {
+        subCtrlBox.innerHTML = `
+          <label>2. Corte Mensual Completo</label>
+          <input type="text" value="Todo ${monthLabel} (1 al ${lastDayOfMonth})" disabled />
+        `;
+      }
 
       const allOrders = Array.isArray(state.sharedOrders) ? state.sharedOrders : [];
       const channelFilter = adminUiState.finChannelFilter || "all";
+      const searchQ = (adminUiState.finSearchQuery || "").trim().toLowerCase();
+      const exactDateQ = (adminUiState.finExactDateFilter || "").trim();
 
-      const filteredOrders = allOrders.filter((ord) => {
+      // 1. Filter by Period (Day / Quincena / Month) — or by exact date if user searched an older date
+      const periodOrders = allOrders.filter((ord) => {
+        const d = parseOrderDate(ord);
+        const ordYMD = toLocalYMD(d);
+        const ordYM = toLocalYM(d);
+
+        if (exactDateQ) {
+          return ordYMD === exactDateQ;
+        }
+        if (periodTab === "dia") {
+          return ordYMD === adminUiState.finSelectedDate;
+        }
+        if (periodTab === "quincenal") {
+          if (ordYM !== adminUiState.finMasterMonth) return false;
+          const dayNum = d.getDate();
+          return adminUiState.finSelectedQuincena === "1" ? dayNum <= 15 : dayNum >= 16;
+        }
+        return ordYM === adminUiState.finMasterMonth;
+      });
+
+      // 2. Apply Channel filter (Mayoreo / Menudeo) & Client/Folio search
+      const visibleOrders = periodOrders.filter((ord) => {
         const ch = inferOrderChannel(ord);
-        if (channelFilter === "menudeo") return ch === "menudeo";
-        if (channelFilter === "mayoreo") return ch === "mayoreo";
+        if (channelFilter === "menudeo" && ch !== "menudeo") return false;
+        if (channelFilter === "mayoreo" && ch !== "mayoreo") return false;
+
+        if (searchQ) {
+          const cName = String(ord.clientName || "").toLowerCase();
+          const cPhone = String(ord.phone || "").toLowerCase();
+          const cFolio = String(ord.folio || "").toLowerCase();
+          const itemsText = Array.isArray(ord.items)
+            ? ord.items.map((it) => `${it.name || ""} ${it.brand || ""}`).join(" ").toLowerCase()
+            : "";
+          if (
+            !cName.includes(searchQ) &&
+            !cPhone.includes(searchQ) &&
+            !cFolio.includes(searchQ) &&
+            !itemsText.includes(searchQ)
+          ) {
+            return false;
+          }
+        }
         return true;
       });
 
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const startOfWeek = new Date(startOfToday);
-      const dayOfWeek = startOfToday.getDay(); // 0=Dom
-      const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-      startOfWeek.setDate(startOfToday.getDate() - diffToMonday);
+      // 3. Compute KPIs for the active cut
+      let totalCutAmount = 0;
+      let totalMayoreoAmount = 0;
+      let totalMenudeoAmount = 0;
+      let totalUnitsSold = 0;
 
-      const isFirstHalf = now.getDate() <= 15;
-      const startOfQuincena = new Date(now.getFullYear(), now.getMonth(), isFirstHalf ? 1 : 16);
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      visibleOrders.forEach((ord) => {
+        const amt = Number(ord.total) || 0;
+        const ch = inferOrderChannel(ord);
+        const rows = normalizeOrderRows(ord.items || [], ch === "mayoreo");
+        const units = Number(ord.totalUnits) || rows.reduce((s, r) => s + r.qty, 0);
 
-      let sumWeek = 0, countWeek = 0;
-      let sumQuincena = 0, countQuincena = 0;
-      let sumMonth = 0, countMonth = 0;
-
-      filteredOrders.forEach((ord) => {
-        const d = parseOrderDate(ord);
-        const amount = Number(ord.total) || 0;
-        if (d >= startOfWeek) {
-          sumWeek += amount;
-          countWeek += 1;
-        }
-        if (d >= startOfQuincena) {
-          sumQuincena += amount;
-          countQuincena += 1;
-        }
-        if (d >= startOfMonth) {
-          sumMonth += amount;
-          countMonth += 1;
-        }
+        totalCutAmount += amt;
+        totalUnitsSold += units;
+        if (ch === "mayoreo") totalMayoreoAmount += amt;
+        else totalMenudeoAmount += amt;
       });
 
-      const channelTitle =
-        channelFilter === "menudeo"
-          ? "Solo Menudeo"
-          : channelFilter === "mayoreo"
-            ? "Solo Mayoreo"
-            : "Menudeo + Mayoreo";
+      const cutTitle = exactDateQ
+        ? `Fecha ${exactDateQ}`
+        : periodTab === "dia"
+          ? `Día ${adminUiState.finSelectedDate}`
+          : periodTab === "quincenal"
+            ? `${adminUiState.finSelectedQuincena === "1" ? "1ª" : "2ª"} Quincena · ${monthLabel}`
+            : `Mes Completo · ${monthLabel}`;
 
       kpiGrid.innerHTML = `
         <div class="fin-kpi-card">
-          <div class="fin-kpi-label">Semana Actual (${channelTitle})</div>
-          <div class="fin-kpi-val">$${sumWeek.toLocaleString("es-MX")}</div>
-          <div class="fin-kpi-sub">${countWeek} ${countWeek === 1 ? "pedido" : "pedidos"} desde lunes</div>
+          <div class="fin-kpi-label">Corte Total (${cutTitle})</div>
+          <div class="fin-kpi-val">$${totalCutAmount.toLocaleString("es-MX")} MXN</div>
+          <div class="fin-kpi-sub">${visibleOrders.length} ${visibleOrders.length === 1 ? "compra" : "compras"} · ${totalUnitsSold} piezas</div>
         </div>
         <div class="fin-kpi-card">
-          <div class="fin-kpi-label">${isFirstHalf ? "1ª Quincena" : "2ª Quincena"} (${channelTitle})</div>
-          <div class="fin-kpi-val">$${sumQuincena.toLocaleString("es-MX")}</div>
-          <div class="fin-kpi-sub">${countQuincena} ${countQuincena === 1 ? "pedido" : "pedidos"} en corte</div>
+          <div class="fin-kpi-label">★ Ingresos Mayoreo</div>
+          <div class="fin-kpi-val" style="color:var(--gold);">$${totalMayoreoAmount.toLocaleString("es-MX")} MXN</div>
+          <div class="fin-kpi-sub">Ventas tarifa mayorista</div>
         </div>
         <div class="fin-kpi-card">
-          <div class="fin-kpi-label">Mes Actual (${channelTitle})</div>
-          <div class="fin-kpi-val">$${sumMonth.toLocaleString("es-MX")}</div>
-          <div class="fin-kpi-sub">${countMonth} ${countMonth === 1 ? "pedido" : "pedidos"} del mes</div>
+          <div class="fin-kpi-label">🛍️ Ingresos Menudeo</div>
+          <div class="fin-kpi-val" style="color:var(--ok);">$${totalMenudeoAmount.toLocaleString("es-MX")} MXN</div>
+          <div class="fin-kpi-sub">Ventas precio público</div>
         </div>
       `;
 
-      const periodTab = adminUiState.finPeriodTab || "semanal";
-      const buckets = new Map();
-      const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-
-      filteredOrders.forEach((ord) => {
-        const d = parseOrderDate(ord);
-        const amount = Number(ord.total) || 0;
-        const ch = inferOrderChannel(ord);
-        let key = "";
-        let label = "";
-        let sortTs = d.getTime();
-
-        if (periodTab === "semanal") {
-          const dDay = d.getDay();
-          const diff = dDay === 0 ? 6 : dDay - 1;
-          const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
-          const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
-          key = `${mon.getFullYear()}-${mon.getMonth()}-${mon.getDate()}`;
-          label = `Semana ${mon.getDate()} ${monthNames[mon.getMonth()]} – ${sun.getDate()} ${monthNames[sun.getMonth()]} ${sun.getFullYear()}`;
-          sortTs = mon.getTime();
-        } else if (periodTab === "quincenal") {
-          const half = d.getDate() <= 15 ? 1 : 2;
-          const endDay = half === 1 ? 15 : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-          key = `${d.getFullYear()}-${d.getMonth()}-Q${half}`;
-          label = `${half === 1 ? "1ª" : "2ª"} Quincena ${monthNames[d.getMonth()]} ${d.getFullYear()} (${half === 1 ? "1-15" : "16-" + endDay})`;
-          sortTs = new Date(d.getFullYear(), d.getMonth(), half === 1 ? 1 : 16).getTime();
-        } else {
-          key = `${d.getFullYear()}-${d.getMonth()}`;
-          label = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
-          sortTs = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-        }
-
-        if (!buckets.has(key)) {
-          buckets.set(key, {
-            key,
-            label,
-            sortTs,
-            total: 0,
-            menudeoTotal: 0,
-            mayoreoTotal: 0,
-            ordersCount: 0,
-            unitsCount: 0
-          });
-        }
-        const b = buckets.get(key);
-        b.total += amount;
-        if (ch === "mayoreo") b.mayoreoTotal += amount;
-        else b.menudeoTotal += amount;
-        b.ordersCount += 1;
-        b.unitsCount += Number(ord.totalUnits) || (Array.isArray(ord.items) ? ord.items.reduce((s, x) => s + (Number(x.qty) || 1), 0) : 0);
-      });
-
-      const sortedBuckets = [...buckets.values()].sort((a, b) => b.sortTs - a.sortTs);
-
-      if (!sortedBuckets.length) {
-        listBox.innerHTML = `<p style="font-size:12px; color:var(--muted);">Aún no hay pedidos registrados para calcular el corte ${periodTab}.</p>`;
+      if (!visibleOrders.length) {
+        tableBox.innerHTML = `
+          <div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center; font-size:12px; color:var(--muted);">
+            No hay compras registradas en <strong>${cutTitle}</strong> con los filtros actuales.
+          </div>
+        `;
         return;
       }
 
-      listBox.innerHTML = sortedBuckets
-        .map(
-          (b) => `
-          <div class="client-order-card" style="margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div>
-                <strong style="font-size:13px;">${b.label}</strong>
-                <div style="font-size:11px; color:var(--muted);">${b.ordersCount} ${b.ordersCount === 1 ? "pedido" : "pedidos"} · ${b.unitsCount} unidades</div>
-              </div>
-              <div style="font-size:16px; font-weight:800; color:var(--primary-dark);">$${b.total.toLocaleString("es-MX")} MXN</div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-              <span class="channel-pill menudeo">🛍️ Menudeo: $${b.menudeoTotal.toLocaleString("es-MX")}</span>
-              <span class="channel-pill mayoreo">★ Mayoreo: $${b.mayoreoTotal.toLocaleString("es-MX")}</span>
-            </div>
-          </div>
-        `
-        )
+      // 4. Unified Income Table (same columns across Día, Quincenal and Mensual; clicking a row expands all purchased items)
+      const rowsHtml = visibleOrders
+        .map((ord) => {
+          const d = parseOrderDate(ord);
+          const dateStr = ord.date || d.toLocaleDateString("es-MX");
+          const timeStr = ord.createdAtISO
+            ? new Date(ord.createdAtISO).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+            : "";
+          const ch = inferOrderChannel(ord);
+          const rows = normalizeOrderRows(ord.items || [], ch === "mayoreo");
+          const units = Number(ord.totalUnits) || rows.reduce((s, r) => s + r.qty, 0);
+          const isExpanded = adminUiState.expandedOrderFolio === ord.folio;
+          const escapedFolio = String(ord.folio || "").replace(/'/g, "\'");
+
+          const previewItems = rows.slice(0, 2).map((r) => `${r.qty}x ${r.name}`).join(", ");
+          const extraItemsBadge =
+            rows.length > 2
+              ? ` <span style="background:var(--soft); color:var(--primary-dark); padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800;">+${rows.length - 2} más</span>`
+              : "";
+
+          const expandedDetailHtml = isExpanded
+            ? `
+              <tr class="fin-detail-row">
+                <td colspan="6">
+                  <div class="fin-detail-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+                      <div>
+                        <strong>Detalle completo · Pedido #${ord.folio}</strong> · Clienta: <strong>${ord.clientName || "Clienta"}</strong>
+                        ${ord.phone && ord.phone !== "Sin teléfono" ? ` · Tel: ${ord.phone}` : ""}
+                      </div>
+                      <button type="button" class="btn-soft" style="padding:4px 9px; font-size:11px;" onclick="sendSharedOrderWhatsApp('${escapedFolio}')">
+                        💬 Reenviar nota WhatsApp
+                      </button>
+                    </div>
+                    ${
+                      ord.clientAddress && ord.clientAddress !== "Sin dirección especificada"
+                        ? `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">📍 Dirección: ${ord.clientAddress} (${ord.deliveryType || "Entrega"})</div>`
+                        : ""
+                    }
+                    ${rows
+                      .map(
+                        (r) => `
+                        <div class="fin-detail-item">
+                          <div>
+                            <strong>${r.emoji} ${r.name}</strong>
+                            <span style="color:var(--muted);">(${r.brand}${r.shade ? ` · ${r.shade}` : ""})</span>
+                          </div>
+                          <div style="text-align:right;">
+                            <span>${r.qty} × $${r.unitPrice} MXN = </span>
+                            <strong>$${r.lineTotal} MXN</strong>
+                          </div>
+                        </div>
+                      `
+                      )
+                      .join("")}
+                    ${ord.warehouseNote ? `<div class="note-box" style="margin-top:6px;"><strong>Nota bodega:</strong> ${ord.warehouseNote}</div>` : ""}
+                  </div>
+                </td>
+              </tr>
+            `
+            : "";
+
+          return `
+            <tr class="fin-row-clickable ${isExpanded ? "expanded" : ""}" onclick="toggleFinOrderRow('${escapedFolio}')" title="Clic para desplegar lo que compró">
+              <td>
+                <strong>${dateStr}</strong>
+                ${timeStr ? `<div style="font-size:10px; color:var(--muted);">${timeStr} · #${ord.folio}</div>` : `<div style="font-size:10px; color:var(--muted);">#${ord.folio}</div>`}
+              </td>
+              <td>
+                <strong>${ord.clientName || "Clienta"}</strong>
+                ${ord.phone && ord.phone !== "Sin teléfono" ? `<div style="font-size:10px; color:var(--muted);">${ord.phone}</div>` : ""}
+              </td>
+              <td>
+                <span class="channel-pill ${ch === "mayoreo" ? "mayoreo" : "menudeo"}">
+                  ${ch === "mayoreo" ? "★ Mayoreo" : "🛍️ Menudeo"}
+                </span>
+              </td>
+              <td>
+                <span>${previewItems || "Sin detalle"}</span>${extraItemsBadge}
+              </td>
+              <td><strong>${units}</strong> pzas</td>
+              <td style="text-align:right; font-weight:800; color:var(--primary-dark);">
+                $${(Number(ord.total) || 0).toLocaleString("es-MX")}
+                <div style="font-size:10px; color:var(--primary); font-weight:700;">${isExpanded ? "▲ Ocultar" : "▼ Ver lista"}</div>
+              </td>
+            </tr>
+            ${expandedDetailHtml}
+          `;
+        })
         .join("");
+
+      tableBox.innerHTML = `
+        <p style="font-size:11px; color:var(--muted); margin-bottom:6px;">
+          💡 Toca cualquier fila de clienta para desplegar todos los productos, tonos y precios de su compra.
+        </p>
+        <div class="fin-table-wrap">
+          <table class="fin-table">
+            <thead>
+              <tr>
+                <th>Fecha / Folio</th>
+                <th>Clienta</th>
+                <th>Tipo</th>
+                <th>Qué compró</th>
+                <th>Cant.</th>
+                <th style="text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function openModal(id) {

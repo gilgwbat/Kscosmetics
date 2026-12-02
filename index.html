@@ -1164,6 +1164,124 @@
     }
 
     .toast.show { opacity: 1; }
+
+    .superadmin-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--soft);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .superadmin-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .superadmin-tab-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .superadmin-tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(194, 24, 91, 0.22);
+    }
+
+    .sub-tabs-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .sub-tab-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .sub-tab-btn.active {
+      background: var(--primary-dark);
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+
+    .fin-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .fin-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fin-kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .fin-kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .fin-kpi-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 2px 0;
+    }
+
+    .fin-kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .channel-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .channel-pill.menudeo {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid #a5d6a7;
+    }
+
+    .channel-pill.mayoreo {
+      background: var(--gold-bg);
+      color: var(--gold);
+      border: 1px solid #f5d67b;
+    }
   </style>
 </head>
 <body>
@@ -1377,7 +1495,7 @@
     </div>
   </div>
 
-  <!-- Modal Operativo / Admin (Bodega: inventario + alta/baja de productos; Admin: todo) -->
+  <!-- Modal Operativo / Admin (Bodega: inventario + alta/baja; Super Admin: pestañas organizadas) -->
   <div class="modal-backdrop" id="adminModal" onclick="backdropClose(event, 'adminModal')">
     <div class="modal">
       <div class="modal-head">
@@ -1385,187 +1503,352 @@
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
 
-      <div class="admin-section">
-        <h4>Pedidos sincronizados de clientas</h4>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">
-          Revisa pedidos pendientes y el historial de pedidos listos para surtir o enviar por WhatsApp.
-        </p>
-        <button class="btn-gold" onclick="closeModal('adminModal'); openOrdersTrayModal();">
-          📦 Ver pedidos pendientes y listos
+      <!-- Barra de pestañas principales exclusiva de Super Admin -->
+      <div class="superadmin-tabs" id="superAdminTabsBar" style="display:none;">
+        <button type="button" class="superadmin-tab-btn active" data-tab="ingresos" onclick="setAdminMainTab('ingresos')">
+          💰 Ingresos y Cortes
+        </button>
+        <button type="button" class="superadmin-tab-btn" data-tab="productos" onclick="setAdminMainTab('productos')">
+          💄 Productos e Inv.
+        </button>
+        <button type="button" class="superadmin-tab-btn" data-tab="usuarios" onclick="setAdminMainTab('usuarios')">
+          👥 Alta de Usuarios
+        </button>
+        <button type="button" class="superadmin-tab-btn" data-tab="administracion" onclick="setAdminMainTab('administracion')">
+          ⚙️ Administración
         </button>
       </div>
 
-      <div class="admin-section">
-        <h4>Inventario, códigos de barras y eliminar productos</h4>
-        <div id="barcodeAdminList"></div>
+      <!-- PESTAÑA 1 (SOLO SUPER ADMIN): INGRESOS SEMANALES, QUINCENALES Y MENSUALES + DESGLOSE MENUDEO / MAYOREO -->
+      <div id="adminTabIngresos" style="display:none;">
+        <div class="admin-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <h4 style="margin:0;">💰 Reporte de Ingresos · Super Admin</h4>
+            <button type="button" class="btn-soft" style="padding:5px 10px; font-size:11px;" onclick="refreshFinancialReport()">🔄 Actualizar cortes</button>
+          </div>
+
+          <div class="sub-tabs-row" id="finChannelSubTabs">
+            <button type="button" class="sub-tab-btn active" data-channel="all" onclick="setFinChannelFilter('all')">
+              Todos (Menudeo + Mayoreo)
+            </button>
+            <button type="button" class="sub-tab-btn" data-channel="menudeo" onclick="setFinChannelFilter('menudeo')">
+              🛍️ Cuenta Menudeo (Mayor margen)
+            </button>
+            <button type="button" class="sub-tab-btn" data-channel="mayoreo" onclick="setFinChannelFilter('mayoreo')">
+              ★ Cuenta Mayoreo (Clave compartida)
+            </button>
+          </div>
+
+          <div class="fin-kpi-grid" id="finKpiSummaryGrid"></div>
+
+          <div class="sub-tabs-row" id="finPeriodSubTabs">
+            <button type="button" class="sub-tab-btn active" data-period="semanal" onclick="setFinPeriodTab('semanal')">
+              📅 Desglose Semanal
+            </button>
+            <button type="button" class="sub-tab-btn" data-period="quincenal" onclick="setFinPeriodTab('quincenal')">
+              📆 Desglose Quincenal
+            </button>
+            <button type="button" class="sub-tab-btn" data-period="mensual" onclick="setFinPeriodTab('mensual')">
+              🗓️ Desglose Mensual
+            </button>
+          </div>
+
+          <div id="finPeriodBreakdownList"></div>
+        </div>
       </div>
 
-      <div class="admin-section">
-        <h4>Alta de producto e inventario (foto, editor de fondo y código)</h4>
-        <div class="field">
-          <label>Nombre del cosmético</label>
-          <input type="text" id="newProdName" placeholder="Ej. Gloss Brillo Espejo" />
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div class="field">
-            <label>Marca</label>
-            <input type="text" id="newProdBrand" list="brandSuggestions" placeholder="Ej. Bissú, Italia Deluxe..." />
-            <datalist id="brandSuggestions"></datalist>
-          </div>
-          <div class="field">
-            <label>Categoría</label>
-            <select id="newProdCat">
-              <option value="Labios">Labios</option>
-              <option value="Rostro">Rostro</option>
-              <option value="Ojos">Ojos</option>
-              <option value="Cejas y Cuidado">Cejas y Cuidado</option>
-            </select>
-          </div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div class="field">
-            <label>Precio menudeo ($ MXN)</label>
-            <input type="number" id="newProdRetail" value="85" />
-          </div>
-          <div class="field">
-            <label>Precio mayoreo ($ MXN)</label>
-            <input type="number" id="newProdWholesale" value="60" />
-          </div>
+      <!-- PESTAÑA 2 (BODEGA Y SUPER ADMIN): PRODUCTOS E INVENTARIO -->
+      <div id="adminTabProductos">
+        <div class="sub-tabs-row" id="prodSubTabsRow">
+          <button type="button" class="sub-tab-btn active" data-sub="alta" onclick="setProdSubTab('alta')">
+            ➕ Alta de Productos
+          </button>
+          <button type="button" class="sub-tab-btn" data-sub="inventario" onclick="setProdSubTab('inventario')">
+            📋 Inventario y Códigos
+          </button>
+          <button type="button" class="sub-tab-btn" data-sub="pedidos_bodega" onclick="setProdSubTab('pedidos_bodega')">
+            📦 Pedidos y Surtido
+          </button>
         </div>
 
-        <div class="field">
-          <label>Foto del producto y fondo</label>
-          <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoFileSelected(this.files[0])" />
-          <input type="file" id="uploadPhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoFileSelected(this.files[0])" />
-
-          <div class="photo-actions-row">
-            <button type="button" class="btn-gold" onclick="document.getElementById('cameraPhotoInput').click()">📷 Tomar foto</button>
-            <button type="button" class="btn-soft" onclick="document.getElementById('uploadPhotoInput').click()">📁 Subir foto</button>
-            <button type="button" class="btn-outline" id="clearPhotoBtn" style="display:none;" onclick="clearProductPhotoEditor()">Quitar foto</button>
-          </div>
-
-          <div class="photo-editor-box" id="productPhotoEditor" style="display:none;">
-            <canvas id="prodPhotoCanvas" width="600" height="600"></canvas>
-            <div class="bg-presets-row">
-              <span style="font-size:11px; font-weight:700; color:var(--muted);">Fondo:</span>
-              <button type="button" class="bg-chip active" data-bg="white" onclick="setPhotoBgPreset('white', this)">Blanco</button>
-              <button type="button" class="bg-chip" data-bg="pink" onclick="setPhotoBgPreset('pink', this)">Rosa KS</button>
-              <button type="button" class="bg-chip" data-bg="black" onclick="setPhotoBgPreset('black', this)">Negro</button>
-              <button type="button" class="bg-chip" data-bg="gradient" onclick="setPhotoBgPreset('gradient', this)">Degradado</button>
-              <button type="button" class="bg-chip" data-bg="none" onclick="setPhotoBgPreset('none', this)">Original</button>
+        <!-- Subpestaña: Alta de Productos -->
+        <div id="prodSubAlta">
+          <div class="admin-section">
+            <h4>Alta de producto e inventario (foto, editor de fondo y código)</h4>
+            <div class="field">
+              <label>Nombre del cosmético</label>
+              <input type="text" id="newProdName" placeholder="Ej. Gloss Brillo Espejo" />
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-              <div>
-                <label style="font-size:11px; font-weight:700;">Encuadre / Zoom: <span id="photoZoomVal">100%</span></label>
-                <input type="range" id="photoZoomRange" min="60" max="180" value="100" oninput="onPhotoTransformChange()" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="field">
+                <label>Marca</label>
+                <input type="text" id="newProdBrand" list="brandSuggestions" placeholder="Ej. Bissú, Italia Deluxe..." />
+                <datalist id="brandSuggestions"></datalist>
               </div>
-              <div style="display:flex; align-items:flex-end; justify-content:flex-end; gap:6px;">
-                <button type="button" class="btn-soft" style="padding:6px 10px; font-size:11px;" onclick="rotateProductPhoto(90)">↻ Rotar 90°</button>
-                <button type="button" class="btn-outline" style="padding:6px 10px; font-size:11px;" onclick="resetPhotoTransform()">Centrar</button>
+              <div class="field">
+                <label>Categoría</label>
+                <select id="newProdCat">
+                  <option value="Labios">Labios</option>
+                  <option value="Rostro">Rostro</option>
+                  <option value="Ojos">Ojos</option>
+                  <option value="Cejas y Cuidado">Cejas y Cuidado</option>
+                </select>
               </div>
             </div>
-            <p style="font-size:11px; color:var(--muted);">
-              Tip: aplica un fondo sólido limpio (Blanco o Rosa KS) para uniformar el catálogo; al publicar se sube a <code>product-photos</code> y guarda su <code>image_url</code>.
-            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="field">
+                <label>Precio menudeo ($ MXN)</label>
+                <input type="number" id="newProdRetail" value="85" />
+              </div>
+              <div class="field">
+                <label>Precio mayoreo ($ MXN)</label>
+                <input type="number" id="newProdWholesale" value="60" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Foto del producto y fondo</label>
+              <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoFileSelected(this.files[0])" />
+              <input type="file" id="uploadPhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoFileSelected(this.files[0])" />
+
+              <div class="photo-actions-row">
+                <button type="button" class="btn-gold" onclick="document.getElementById('cameraPhotoInput').click()">📷 Tomar foto</button>
+                <button type="button" class="btn-soft" onclick="document.getElementById('uploadPhotoInput').click()">📁 Subir foto</button>
+                <button type="button" class="btn-outline" id="clearPhotoBtn" style="display:none;" onclick="clearProductPhotoEditor()">Quitar foto</button>
+              </div>
+
+              <div class="photo-editor-box" id="productPhotoEditor" style="display:none;">
+                <canvas id="prodPhotoCanvas" width="600" height="600"></canvas>
+                <div class="bg-presets-row">
+                  <span style="font-size:11px; font-weight:700; color:var(--muted);">Fondo:</span>
+                  <button type="button" class="bg-chip active" data-bg="white" onclick="setPhotoBgPreset('white', this)">Blanco</button>
+                  <button type="button" class="bg-chip" data-bg="pink" onclick="setPhotoBgPreset('pink', this)">Rosa KS</button>
+                  <button type="button" class="bg-chip" data-bg="black" onclick="setPhotoBgPreset('black', this)">Negro</button>
+                  <button type="button" class="bg-chip" data-bg="gradient" onclick="setPhotoBgPreset('gradient', this)">Degradado</button>
+                  <button type="button" class="bg-chip" data-bg="none" onclick="setPhotoBgPreset('none', this)">Original</button>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <label style="font-size:11px; font-weight:700;">Encuadre / Zoom: <span id="photoZoomVal">100%</span></label>
+                    <input type="range" id="photoZoomRange" min="60" max="180" value="100" oninput="onPhotoTransformChange()" />
+                  </div>
+                  <div style="display:flex; align-items:flex-end; justify-content:flex-end; gap:6px;">
+                    <button type="button" class="btn-soft" style="padding:6px 10px; font-size:11px;" onclick="rotateProductPhoto(90)">↻ Rotar 90°</button>
+                    <button type="button" class="btn-outline" style="padding:6px 10px; font-size:11px;" onclick="resetPhotoTransform()">Centrar</button>
+                  </div>
+                </div>
+                <p style="font-size:11px; color:var(--muted);">
+                  Tip: aplica un fondo sólido limpio (Blanco o Rosa KS) para uniformar el catálogo; al publicar se sube a <code>product-photos</code> y guarda su <code>image_url</code>.
+                </p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Código de barras (escanéalo para llenarlo solo)</label>
+              <div class="inline-code-row">
+                <input type="text" id="newProdBarcode" placeholder="Escanea el producto..." />
+                <button type="button" class="btn-gold" id="newProdScanBtn" onclick="toggleNewProdBarcodeScanner()">📷 Escanear</button>
+              </div>
+              <div class="mini-scanner-box" id="newProdScannerPanel" style="display:none;">
+                <video id="newProdVideo" playsinline muted></video>
+                <p id="newProdScanStatus" style="font-size:12px; color:var(--muted); margin-bottom:6px;">
+                  Apunta la cámara al código de barras para capturarlo aquí.
+                </p>
+                <button type="button" class="btn-outline" style="padding:5px 10px; font-size:11px;" onclick="stopNewProdBarcodeScanner()">Cerrar cámara</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Enlace de reseña (YouTube / TikTok opcional)</label>
+              <input type="url" id="newProdVideo" placeholder="https://www.tiktok.com/@.../video/..." />
+            </div>
+            <button type="button" class="btn-primary" style="width:100%;" id="publishProdBtn" onclick="addNewProduct()">
+              Publicar producto en el catálogo
+            </button>
           </div>
         </div>
 
-        <div class="field">
-          <label>Código de barras (escanéalo para llenarlo solo)</label>
-          <div class="inline-code-row">
-            <input type="text" id="newProdBarcode" placeholder="Escanea el producto..." />
-            <button type="button" class="btn-gold" id="newProdScanBtn" onclick="toggleNewProdBarcodeScanner()">📷 Escanear</button>
+        <!-- Subpestaña: Inventario y Códigos -->
+        <div id="prodSubInventario" style="display:none;">
+          <div class="admin-section">
+            <h4>Inventario, códigos de barras y eliminar productos</h4>
+            <div id="barcodeAdminList"></div>
           </div>
-          <div class="mini-scanner-box" id="newProdScannerPanel" style="display:none;">
-            <video id="newProdVideo" playsinline muted></video>
-            <p id="newProdScanStatus" style="font-size:12px; color:var(--muted); margin-bottom:6px;">
-              Apunta la cámara al código de barras para capturarlo aquí.
+        </div>
+
+        <!-- Subpestaña: Pedidos y Surtido -->
+        <div id="prodSubPedidosBodega" style="display:none;">
+          <div class="admin-section">
+            <h4>Pedidos sincronizados de clientas</h4>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+              Revisa pedidos pendientes y el historial de pedidos listos para surtir o enviar por WhatsApp.
             </p>
-            <button type="button" class="btn-outline" style="padding:5px 10px; font-size:11px;" onclick="stopNewProdBarcodeScanner()">Cerrar cámara</button>
+            <button class="btn-gold" onclick="closeModal('adminModal'); openOrdersTrayModal();">
+              📦 Ver pedidos pendientes y listos
+            </button>
           </div>
         </div>
-        <div class="field">
-          <label>Enlace de reseña (YouTube / TikTok opcional)</label>
-          <input type="url" id="newProdVideo" placeholder="https://www.tiktok.com/@.../video/..." />
-        </div>
-        <button type="button" class="btn-primary" style="width:100%;" id="publishProdBtn" onclick="addNewProduct()">
-          Publicar producto en el catálogo
-        </button>
       </div>
 
-      <!-- Sección Exclusiva Admin -->
-      <div id="adminOnlySections" style="display:none;">
-        <div class="admin-section">
-          <h4>WhatsApp de recepción de pedidos (opcional)</h4>
-          <div class="field">
-            <label>Número con lada (ej. 5219986490581)</label>
-            <input type="text" id="adminWaNumber" />
-          </div>
-          <button class="btn-soft" onclick="saveWaNumber()">Guardar WhatsApp</button>
+      <!-- PESTAÑA 3 (SOLO SUPER ADMIN): ALTA DE USUARIOS (MAYOREO / MENUDEO SEPARADOS) -->
+      <div id="adminTabUsuarios" style="display:none;">
+        <div class="sub-tabs-row" id="usersSubTabsRow">
+          <button type="button" class="sub-tab-btn active" data-sub="cuentas_canal" onclick="setUsersSubTab('cuentas_canal')">
+            🔑 Cuentas Mayoreo y Menudeo
+          </button>
+          <button type="button" class="sub-tab-btn" data-sub="mayoristas_vip" onclick="setUsersSubTab('mayoristas_vip')">
+            ★ Alta Clientas Mayoristas
+          </button>
         </div>
 
-        <div class="admin-section">
-          <h4>Sincronización Tiendanube por Store ID</h4>
-          <div class="field">
-            <label>ID de Tienda (Store ID)</label>
-            <input type="text" id="adminStoreId" placeholder="Ej. 4829104" />
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-outline" onclick="saveStoreId()">Guardar ID</button>
-            <button class="btn-primary" onclick="syncTiendanubeById()">Sincronizar con este ID</button>
-          </div>
-          <p id="syncLogText" style="font-size:12px; color:var(--muted); margin-top:8px;"></p>
-        </div>
-
-        <div class="admin-section">
-          <h4>Alta y ascenso de Clientas Mayoristas</h4>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="field">
-              <label>Nombre o boutique</label>
-              <input type="text" id="whNameInput" placeholder="Ej. Estética Camila" />
+        <!-- Subpestaña: Cuentas compartidas / separadas Mayoreo y Menudeo -->
+        <div id="usersSubCuentasCanal">
+          <div class="admin-section">
+            <h4>🔑 Cuenta Compartida de Mayoreo (Contraseña que entregas a clientas)</h4>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Quien entre con este usuario y contraseña verá <strong>precios de mayoreo</strong> y sus pedidos se registrarán en la cuenta de <strong>Mayoreo</strong>.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="field">
+                <label>Usuario Mayoreo</label>
+                <input type="text" id="whSharedUserInput" placeholder="Ej. mayoreoks" />
+              </div>
+              <div class="field">
+                <label>Nueva contraseña Mayoreo</label>
+                <input type="text" id="whSharedPassInput" placeholder="Dejar vacío para mantener actual" />
+              </div>
             </div>
             <div class="field">
-              <label>Teléfono</label>
-              <input type="tel" id="whPhoneInput" placeholder="998 555 0199" />
+              <label>Nombre visible en catálogo</label>
+              <input type="text" id="whSharedNameInput" placeholder="Ej. Clienta Mayoreo KS" />
             </div>
+            <button type="button" class="btn-gold" onclick="saveChannelAccountSettings('wholesale_shared')">
+              Guardar cuenta Mayoreo
+            </button>
           </div>
-          <button class="btn-gold" onclick="registerWholesaleClient()">Dar de alta como Mayorista</button>
-          <div id="wholesaleListContainer" style="margin-top:10px;"></div>
+
+          <div class="admin-section">
+            <h4>🛍️ Cuenta de Menudeo (Aparte · Mayor margen de ganancia)</h4>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Quien entre con esta cuenta (o compre sin clave mayorista) compra a <strong>precio menudeo</strong> y sus ventas se contabilizan aparte en el desglose de <strong>Menudeo</strong>.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="field">
+                <label>Usuario Menudeo</label>
+                <input type="text" id="rtSharedUserInput" placeholder="Ej. menudeoks" />
+              </div>
+              <div class="field">
+                <label>Nueva contraseña Menudeo</label>
+                <input type="text" id="rtSharedPassInput" placeholder="Dejar vacío para mantener actual" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Nombre visible en catálogo</label>
+              <input type="text" id="rtSharedNameInput" placeholder="Ej. Venta Menudeo KS" />
+            </div>
+            <button type="button" class="btn-primary" onclick="saveChannelAccountSettings('retail_shared')">
+              Guardar cuenta Menudeo
+            </button>
+          </div>
         </div>
 
-        <div class="admin-section">
-          <h4>Banner de marca y productos · <span id="bannerQuotaLabel">0 / 5</span></h4>
-          <div class="field">
-            <label>Espacio / ranura del banner (1 al 5)</label>
-            <select id="bannerSlotSelect">
-              <option value="0">Banner 1</option>
-              <option value="1">Banner 2</option>
-              <option value="2">Banner 3</option>
-              <option value="3">Banner 4</option>
-              <option value="4">Banner 5</option>
-            </select>
+        <!-- Subpestaña: Alta individual de Clientas Mayoristas -->
+        <div id="usersSubMayoristasVip" style="display:none;">
+          <div class="admin-section">
+            <h4>Alta y ascenso de Clientas Mayoristas individuales</h4>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="field">
+                <label>Nombre o boutique</label>
+                <input type="text" id="whNameInput" placeholder="Ej. Estética Camila" />
+              </div>
+              <div class="field">
+                <label>Teléfono</label>
+                <input type="tel" id="whPhoneInput" placeholder="998 555 0199" />
+              </div>
+            </div>
+            <button class="btn-gold" onclick="registerWholesaleClient()">Dar de alta como Mayorista</button>
+            <div id="wholesaleListContainer" style="margin-top:10px;"></div>
           </div>
-          <div class="field">
-            <label>Subir imagen (se muestra limpia sin letras encima si dejas vacío el texto)</label>
-            <input type="file" id="bannerFileInput" accept="image/*" />
+        </div>
+      </div>
+
+      <!-- PESTAÑA 4 (SOLO SUPER ADMIN): ADMINISTRACIÓN -->
+      <div id="adminTabAdministracion" style="display:none;">
+        <div class="sub-tabs-row" id="adminSubTabsRow">
+          <button type="button" class="sub-tab-btn active" data-sub="banners" onclick="setAdminSubTab('banners')">
+            🖼️ Banners
+          </button>
+          <button type="button" class="sub-tab-btn" data-sub="whatsapp" onclick="setAdminSubTab('whatsapp')">
+            💬 WhatsApp
+          </button>
+          <button type="button" class="sub-tab-btn" data-sub="tiendanube" onclick="setAdminSubTab('tiendanube')">
+            🔄 Tiendanube
+          </button>
+        </div>
+
+        <!-- Subpestaña: Banners -->
+        <div id="adminSubBanners">
+          <div class="admin-section">
+            <h4>Banner de marca y productos · <span id="bannerQuotaLabel">0 / 5</span></h4>
+            <div class="field">
+              <label>Espacio / ranura del banner (1 al 5)</label>
+              <select id="bannerSlotSelect">
+                <option value="0">Banner 1</option>
+                <option value="1">Banner 2</option>
+                <option value="2">Banner 3</option>
+                <option value="3">Banner 4</option>
+                <option value="4">Banner 5</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Subir imagen (se muestra limpia sin letras encima si dejas vacío el texto)</label>
+              <input type="file" id="bannerFileInput" accept="image/*" />
+            </div>
+            <div class="field">
+              <label>O pega enlace directo de imagen (opcional)</label>
+              <input type="url" id="bannerUrlInput" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label>Título sobre el banner (opcional — déjalo vacío si tu imagen ya tiene texto)</label>
+              <input type="text" id="bannerTitleInput" placeholder="Opcional" />
+            </div>
+            <div class="field">
+              <label>Texto / promoción adicional (opcional)</label>
+              <input type="text" id="bannerSubInput" placeholder="Opcional" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-primary" id="saveBannerBtn" onclick="saveBannerSlide()">Guardar banner</button>
+              <button class="btn-soft" onclick="clearBannerForm()">Limpiar campos</button>
+            </div>
+            <div id="bannerListContainer" style="margin-top:12px;"></div>
           </div>
-          <div class="field">
-            <label>O pega enlace directo de imagen (opcional)</label>
-            <input type="url" id="bannerUrlInput" placeholder="https://..." />
+        </div>
+
+        <!-- Subpestaña: WhatsApp -->
+        <div id="adminSubWhatsapp" style="display:none;">
+          <div class="admin-section">
+            <h4>WhatsApp de recepción de pedidos</h4>
+            <div class="field">
+              <label>Número con lada (ej. 5219986490581)</label>
+              <input type="text" id="adminWaNumber" />
+            </div>
+            <button class="btn-soft" onclick="saveWaNumber()">Guardar WhatsApp</button>
           </div>
-          <div class="field">
-            <label>Título sobre el banner (opcional — déjalo vacío si tu imagen ya tiene texto)</label>
-            <input type="text" id="bannerTitleInput" placeholder="Opcional" />
+        </div>
+
+        <!-- Subpestaña: Tiendanube -->
+        <div id="adminSubTiendanube" style="display:none;">
+          <div class="admin-section">
+            <h4>Sincronización Tiendanube por Store ID</h4>
+            <div class="field">
+              <label>ID de Tienda (Store ID)</label>
+              <input type="text" id="adminStoreId" placeholder="Ej. 4829104" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline" onclick="saveStoreId()">Guardar ID</button>
+              <button class="btn-primary" onclick="syncTiendanubeById()">Sincronizar con este ID</button>
+            </div>
+            <p id="syncLogText" style="font-size:12px; color:var(--muted); margin-top:8px;"></p>
           </div>
-          <div class="field">
-            <label>Texto / promoción adicional (opcional)</label>
-            <input type="text" id="bannerSubInput" placeholder="Opcional" />
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-primary" id="saveBannerBtn" onclick="saveBannerSlide()">Guardar banner</button>
-            <button class="btn-soft" onclick="clearBannerForm()">Limpiar campos</button>
-          </div>
-          <div id="bannerListContainer" style="margin-top:12px;"></div>
         </div>
       </div>
     </div>
@@ -1605,7 +1888,7 @@
         role: "admin",
         username: "kscosmetics",
         initialPass: "ks2026",
-        displayName: "KS Cosmetics (Admin)"
+        displayName: "KS Cosmetics (Super Admin)"
       },
       warehouse: {
         accountKey: "warehouse",
@@ -1613,7 +1896,30 @@
         username: "bodega",
         initialPass: "bodega2026",
         displayName: "Bodega"
+      },
+      wholesale_shared: {
+        accountKey: "wholesale_shared",
+        role: "wholesale",
+        username: "mayoreoks",
+        initialPass: "mayoreo2026",
+        displayName: "Clienta Mayoreo KS"
+      },
+      retail_shared: {
+        accountKey: "retail_shared",
+        role: "retail",
+        username: "menudeoks",
+        initialPass: "menudeo2026",
+        displayName: "Venta Menudeo KS"
       }
+    };
+
+    const adminUiState = {
+      mainTab: "ingresos",
+      prodSubTab: "alta",
+      usersSubTab: "cuentas_canal",
+      adminSubTab: "banners",
+      finChannelFilter: "all",
+      finPeriodTab: "semanal"
     };
 
     const userStores = {
@@ -1806,7 +2112,7 @@
           accountKey: "admin",
           role: "admin",
           username: "kscosmetics",
-          displayName: "KS Cosmetics (Admin)",
+          displayName: "KS Cosmetics (Super Admin)",
           email: "",
           phone: "",
           passHash: null
@@ -1816,6 +2122,24 @@
           role: "warehouse",
           username: "bodega",
           displayName: "Bodega",
+          email: "",
+          phone: "",
+          passHash: null
+        },
+        wholesale_shared: {
+          accountKey: "wholesale_shared",
+          role: "wholesale",
+          username: "mayoreoks",
+          displayName: "Clienta Mayoreo KS",
+          email: "",
+          phone: "",
+          passHash: null
+        },
+        retail_shared: {
+          accountKey: "retail_shared",
+          role: "retail",
+          username: "menudeoks",
+          displayName: "Venta Menudeo KS",
           email: "",
           phone: "",
           passHash: null
@@ -2396,21 +2720,30 @@
           .limit(100);
         if (error || !Array.isArray(data)) return;
 
-        const cloudMapped = data.map((row) => ({
-          cloudId: row.id,
-          folio: row.folio,
-          date: row.created_at ? new Date(row.created_at).toLocaleDateString("es-MX") : new Date().toLocaleDateString("es-MX"),
-          clientName: row.client_name || "Clienta",
-          phone: row.client_phone || "",
-          clientAddress: row.client_address || "",
-          deliveryType: row.delivery_type || "",
-          total: Number(row.total) || 0,
-          totalUnits: Number(row.total_units) || 0,
-          statusLabel: row.status_label || "Pendiente",
-          warehouseNote: row.warehouse_note || "",
-          useWholesalePricing: Number(row.total) >= WHOLESALE_THRESHOLD,
-          items: Array.isArray(row.items) ? row.items : []
-        }));
+        const cloudMapped = data.map((row) => {
+          const stLbl = row.status_label || "Pendiente";
+          const isWhOrder =
+            stLbl.toLowerCase().includes("mayoreo") ||
+            stLbl.toLowerCase().includes("mayorista") ||
+            Number(row.total) >= WHOLESALE_THRESHOLD;
+          return {
+            cloudId: row.id,
+            folio: row.folio,
+            createdAtISO: row.created_at || new Date().toISOString(),
+            date: row.created_at ? new Date(row.created_at).toLocaleDateString("es-MX") : new Date().toLocaleDateString("es-MX"),
+            clientName: row.client_name || "Clienta",
+            phone: row.client_phone || "",
+            clientAddress: row.client_address || "",
+            deliveryType: row.delivery_type || "",
+            total: Number(row.total) || 0,
+            totalUnits: Number(row.total_units) || 0,
+            statusLabel: stLbl,
+            warehouseNote: row.warehouse_note || "",
+            salesChannel: isWhOrder ? "mayoreo" : "menudeo",
+            useWholesalePricing: isWhOrder,
+            items: Array.isArray(row.items) ? row.items : []
+          };
+        });
 
         const localOnly = state.sharedOrders.filter(
           (loc) => !cloudMapped.some((cld) => cld.folio === loc.folio)
@@ -2631,7 +2964,7 @@
     }
 
     async function ensureStaffHashesInitialized() {
-      for (const key of ["admin", "warehouse"]) {
+      for (const key of ["admin", "warehouse", "wholesale_shared", "retail_shared"]) {
         const def = DEFAULT_STAFF_CREDENTIALS[key];
         if (!state.staffAccounts[key]) {
           state.staffAccounts[key] = {
@@ -2648,7 +2981,7 @@
         }
       }
 
-      if (supabaseClient && isStaffTrayAccount()) {
+      if (supabaseClient) {
         try {
           const { data } = await supabaseClient.from("staff_accounts").select("*");
           if (data && data.length) {
@@ -2935,21 +3268,353 @@
         openModal("authModal");
         return;
       }
-      const admSections = document.getElementById("adminOnlySections");
+      const isAdm = isAdminAccount();
+      const tabsBar = document.getElementById("superAdminTabsBar");
       const modalTitle = document.getElementById("opsModalTitle");
-      if (admSections) admSections.style.display = isAdminAccount() ? "block" : "none";
+      if (tabsBar) tabsBar.style.display = isAdm ? "grid" : "none";
+
       if (modalTitle) {
-        modalTitle.textContent = isAdminAccount()
-          ? "Panel Admin e Inventario · KS Cosmetics"
+        modalTitle.textContent = isAdm
+          ? "Super Admin · KS Cosmetics Mayoreo"
           : "Bodega · Inventario y Alta de Productos";
       }
-      if (isAdminAccount()) {
+
+      if (isAdm) {
         document.getElementById("adminWaNumber").value = state.waNumber;
         document.getElementById("adminStoreId").value = state.tiendanubeStoreId;
         document.getElementById("syncLogText").textContent = state.lastSyncText;
+
+        const whAcc = state.staffAccounts.wholesale_shared || DEFAULT_STAFF_CREDENTIALS.wholesale_shared;
+        const rtAcc = state.staffAccounts.retail_shared || DEFAULT_STAFF_CREDENTIALS.retail_shared;
+        const whUserEl = document.getElementById("whSharedUserInput");
+        const whNameEl = document.getElementById("whSharedNameInput");
+        const whPassEl = document.getElementById("whSharedPassInput");
+        const rtUserEl = document.getElementById("rtSharedUserInput");
+        const rtNameEl = document.getElementById("rtSharedNameInput");
+        const rtPassEl = document.getElementById("rtSharedPassInput");
+        if (whUserEl) whUserEl.value = whAcc.username || "";
+        if (whNameEl) whNameEl.value = whAcc.displayName || "";
+        if (whPassEl) whPassEl.value = "";
+        if (rtUserEl) rtUserEl.value = rtAcc.username || "";
+        if (rtNameEl) rtNameEl.value = rtAcc.displayName || "";
+        if (rtPassEl) rtPassEl.value = "";
+
+        setAdminMainTab(adminUiState.mainTab || "ingresos");
+        loadSharedOrdersFromCloud().then(() => {
+          if (adminUiState.mainTab === "ingresos") renderFinancialReport();
+        });
+      } else {
+        document.getElementById("adminTabIngresos").style.display = "none";
+        document.getElementById("adminTabUsuarios").style.display = "none";
+        document.getElementById("adminTabAdministracion").style.display = "none";
+        document.getElementById("adminTabProductos").style.display = "block";
+        setProdSubTab(adminUiState.prodSubTab || "alta");
       }
+
       renderAdminLists();
       document.getElementById("adminModal").classList.add("open");
+    }
+
+    function setAdminMainTab(tabName) {
+      if (!isAdminAccount()) return;
+      adminUiState.mainTab = tabName;
+      document.querySelectorAll("#superAdminTabsBar .superadmin-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.getElementById("adminTabIngresos").style.display = tabName === "ingresos" ? "block" : "none";
+      document.getElementById("adminTabProductos").style.display = tabName === "productos" ? "block" : "none";
+      document.getElementById("adminTabUsuarios").style.display = tabName === "usuarios" ? "block" : "none";
+      document.getElementById("adminTabAdministracion").style.display = tabName === "administracion" ? "block" : "none";
+
+      if (tabName === "ingresos") renderFinancialReport();
+      if (tabName === "productos") setProdSubTab(adminUiState.prodSubTab || "alta");
+      if (tabName === "usuarios") setUsersSubTab(adminUiState.usersSubTab || "cuentas_canal");
+      if (tabName === "administracion") setAdminSubTab(adminUiState.adminSubTab || "banners");
+    }
+
+    function setProdSubTab(subName) {
+      adminUiState.prodSubTab = subName;
+      document.querySelectorAll("#prodSubTabsRow .sub-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sub === subName);
+      });
+      document.getElementById("prodSubAlta").style.display = subName === "alta" ? "block" : "none";
+      document.getElementById("prodSubInventario").style.display = subName === "inventario" ? "block" : "none";
+      document.getElementById("prodSubPedidosBodega").style.display = subName === "pedidos_bodega" ? "block" : "none";
+    }
+
+    function setUsersSubTab(subName) {
+      if (!isAdminAccount()) return;
+      adminUiState.usersSubTab = subName;
+      document.querySelectorAll("#usersSubTabsRow .sub-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sub === subName);
+      });
+      document.getElementById("usersSubCuentasCanal").style.display = subName === "cuentas_canal" ? "block" : "none";
+      document.getElementById("usersSubMayoristasVip").style.display = subName === "mayoristas_vip" ? "block" : "none";
+    }
+
+    function setAdminSubTab(subName) {
+      if (!isAdminAccount()) return;
+      adminUiState.adminSubTab = subName;
+      document.querySelectorAll("#adminSubTabsRow .sub-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sub === subName);
+      });
+      document.getElementById("adminSubBanners").style.display = subName === "banners" ? "block" : "none";
+      document.getElementById("adminSubWhatsapp").style.display = subName === "whatsapp" ? "block" : "none";
+      document.getElementById("adminSubTiendanube").style.display = subName === "tiendanube" ? "block" : "none";
+    }
+
+    async function saveChannelAccountSettings(accountKey) {
+      if (!isAdminAccount()) return;
+      const isWh = accountKey === "wholesale_shared";
+      const userEl = document.getElementById(isWh ? "whSharedUserInput" : "rtSharedUserInput");
+      const passEl = document.getElementById(isWh ? "whSharedPassInput" : "rtSharedPassInput");
+      const nameEl = document.getElementById(isWh ? "whSharedNameInput" : "rtSharedNameInput");
+
+      const cleanUser = normalizeUsername(userEl?.value || "");
+      const newPass = (passEl?.value || "").trim();
+      const displayName = (nameEl?.value || "").trim() || (isWh ? "Clienta Mayoreo KS" : "Venta Menudeo KS");
+
+      if (!cleanUser) {
+        showToast("Escribe un nombre de usuario válido");
+        return;
+      }
+      if (newPass && newPass.length < 4) {
+        showToast("La contraseña debe tener al menos 4 caracteres");
+        return;
+      }
+
+      const acc = state.staffAccounts[accountKey] || {
+        accountKey,
+        role: isWh ? "wholesale" : "retail",
+        username: cleanUser,
+        displayName,
+        email: "",
+        phone: "",
+        passHash: null
+      };
+
+      acc.username = cleanUser;
+      acc.displayName = displayName;
+      if (newPass) {
+        acc.passHash = await sha256Text(newPass);
+      } else if (!acc.passHash) {
+        acc.passHash = await sha256Text(DEFAULT_STAFF_CREDENTIALS[accountKey].initialPass);
+      }
+
+      state.staffAccounts[accountKey] = acc;
+      if (passEl) passEl.value = "";
+      savePersistentState();
+      await syncStaffAccountToCloud(acc);
+      showToast(`✓ Cuenta de ${isWh ? "Mayoreo" : "Menudeo"} (@${cleanUser}) guardada`);
+    }
+
+    function parseOrderDate(ord) {
+      if (ord && ord.createdAtISO) {
+        const d = new Date(ord.createdAtISO);
+        if (!isNaN(d.getTime())) return d;
+      }
+      if (ord && ord.date) {
+        const parts = String(ord.date).split("/");
+        if (parts.length === 3) {
+          const day = Number(parts[0]);
+          const month = Number(parts[1]) - 1;
+          const year = Number(parts[2]);
+          const d = new Date(year, month, day);
+          if (!isNaN(d.getTime())) return d;
+        }
+        const d2 = new Date(ord.date);
+        if (!isNaN(d2.getTime())) return d2;
+      }
+      return new Date();
+    }
+
+    function inferOrderChannel(ord) {
+      if (ord && (ord.salesChannel === "mayoreo" || ord.salesChannel === "menudeo")) {
+        return ord.salesChannel;
+      }
+      const st = String((ord && ord.statusLabel) || "").toLowerCase();
+      if (st.includes("mayoreo") || st.includes("mayorista") || Boolean(ord && ord.useWholesalePricing)) {
+        return "mayoreo";
+      }
+      return "menudeo";
+    }
+
+    function setFinChannelFilter(channel) {
+      if (!isAdminAccount()) return;
+      adminUiState.finChannelFilter = channel;
+      document.querySelectorAll("#finChannelSubTabs .sub-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.channel === channel);
+      });
+      renderFinancialReport();
+    }
+
+    function setFinPeriodTab(period) {
+      if (!isAdminAccount()) return;
+      adminUiState.finPeriodTab = period;
+      document.querySelectorAll("#finPeriodSubTabs .sub-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.period === period);
+      });
+      renderFinancialReport();
+    }
+
+    async function refreshFinancialReport() {
+      if (!isAdminAccount()) return;
+      await loadSharedOrdersFromCloud();
+      renderFinancialReport();
+      showToast("Cortes de ingresos actualizados");
+    }
+
+    function renderFinancialReport() {
+      if (!isAdminAccount()) return;
+      const kpiGrid = document.getElementById("finKpiSummaryGrid");
+      const listBox = document.getElementById("finPeriodBreakdownList");
+      if (!kpiGrid || !listBox) return;
+
+      const allOrders = Array.isArray(state.sharedOrders) ? state.sharedOrders : [];
+      const channelFilter = adminUiState.finChannelFilter || "all";
+
+      const filteredOrders = allOrders.filter((ord) => {
+        const ch = inferOrderChannel(ord);
+        if (channelFilter === "menudeo") return ch === "menudeo";
+        if (channelFilter === "mayoreo") return ch === "mayoreo";
+        return true;
+      });
+
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfWeek = new Date(startOfToday);
+      const dayOfWeek = startOfToday.getDay(); // 0=Dom
+      const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+      startOfWeek.setDate(startOfToday.getDate() - diffToMonday);
+
+      const isFirstHalf = now.getDate() <= 15;
+      const startOfQuincena = new Date(now.getFullYear(), now.getMonth(), isFirstHalf ? 1 : 16);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      let sumWeek = 0, countWeek = 0;
+      let sumQuincena = 0, countQuincena = 0;
+      let sumMonth = 0, countMonth = 0;
+
+      filteredOrders.forEach((ord) => {
+        const d = parseOrderDate(ord);
+        const amount = Number(ord.total) || 0;
+        if (d >= startOfWeek) {
+          sumWeek += amount;
+          countWeek += 1;
+        }
+        if (d >= startOfQuincena) {
+          sumQuincena += amount;
+          countQuincena += 1;
+        }
+        if (d >= startOfMonth) {
+          sumMonth += amount;
+          countMonth += 1;
+        }
+      });
+
+      const channelTitle =
+        channelFilter === "menudeo"
+          ? "Solo Menudeo"
+          : channelFilter === "mayoreo"
+            ? "Solo Mayoreo"
+            : "Menudeo + Mayoreo";
+
+      kpiGrid.innerHTML = `
+        <div class="fin-kpi-card">
+          <div class="fin-kpi-label">Semana Actual (${channelTitle})</div>
+          <div class="fin-kpi-val">$${sumWeek.toLocaleString("es-MX")}</div>
+          <div class="fin-kpi-sub">${countWeek} ${countWeek === 1 ? "pedido" : "pedidos"} desde lunes</div>
+        </div>
+        <div class="fin-kpi-card">
+          <div class="fin-kpi-label">${isFirstHalf ? "1ª Quincena" : "2ª Quincena"} (${channelTitle})</div>
+          <div class="fin-kpi-val">$${sumQuincena.toLocaleString("es-MX")}</div>
+          <div class="fin-kpi-sub">${countQuincena} ${countQuincena === 1 ? "pedido" : "pedidos"} en corte</div>
+        </div>
+        <div class="fin-kpi-card">
+          <div class="fin-kpi-label">Mes Actual (${channelTitle})</div>
+          <div class="fin-kpi-val">$${sumMonth.toLocaleString("es-MX")}</div>
+          <div class="fin-kpi-sub">${countMonth} ${countMonth === 1 ? "pedido" : "pedidos"} del mes</div>
+        </div>
+      `;
+
+      const periodTab = adminUiState.finPeriodTab || "semanal";
+      const buckets = new Map();
+      const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+      filteredOrders.forEach((ord) => {
+        const d = parseOrderDate(ord);
+        const amount = Number(ord.total) || 0;
+        const ch = inferOrderChannel(ord);
+        let key = "";
+        let label = "";
+        let sortTs = d.getTime();
+
+        if (periodTab === "semanal") {
+          const dDay = d.getDay();
+          const diff = dDay === 0 ? 6 : dDay - 1;
+          const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
+          const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+          key = `${mon.getFullYear()}-${mon.getMonth()}-${mon.getDate()}`;
+          label = `Semana ${mon.getDate()} ${monthNames[mon.getMonth()]} – ${sun.getDate()} ${monthNames[sun.getMonth()]} ${sun.getFullYear()}`;
+          sortTs = mon.getTime();
+        } else if (periodTab === "quincenal") {
+          const half = d.getDate() <= 15 ? 1 : 2;
+          const endDay = half === 1 ? 15 : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          key = `${d.getFullYear()}-${d.getMonth()}-Q${half}`;
+          label = `${half === 1 ? "1ª" : "2ª"} Quincena ${monthNames[d.getMonth()]} ${d.getFullYear()} (${half === 1 ? "1-15" : "16-" + endDay})`;
+          sortTs = new Date(d.getFullYear(), d.getMonth(), half === 1 ? 1 : 16).getTime();
+        } else {
+          key = `${d.getFullYear()}-${d.getMonth()}`;
+          label = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+          sortTs = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        }
+
+        if (!buckets.has(key)) {
+          buckets.set(key, {
+            key,
+            label,
+            sortTs,
+            total: 0,
+            menudeoTotal: 0,
+            mayoreoTotal: 0,
+            ordersCount: 0,
+            unitsCount: 0
+          });
+        }
+        const b = buckets.get(key);
+        b.total += amount;
+        if (ch === "mayoreo") b.mayoreoTotal += amount;
+        else b.menudeoTotal += amount;
+        b.ordersCount += 1;
+        b.unitsCount += Number(ord.totalUnits) || (Array.isArray(ord.items) ? ord.items.reduce((s, x) => s + (Number(x.qty) || 1), 0) : 0);
+      });
+
+      const sortedBuckets = [...buckets.values()].sort((a, b) => b.sortTs - a.sortTs);
+
+      if (!sortedBuckets.length) {
+        listBox.innerHTML = `<p style="font-size:12px; color:var(--muted);">Aún no hay pedidos registrados para calcular el corte ${periodTab}.</p>`;
+        return;
+      }
+
+      listBox.innerHTML = sortedBuckets
+        .map(
+          (b) => `
+          <div class="client-order-card" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:13px;">${b.label}</strong>
+                <div style="font-size:11px; color:var(--muted);">${b.ordersCount} ${b.ordersCount === 1 ? "pedido" : "pedidos"} · ${b.unitsCount} unidades</div>
+              </div>
+              <div style="font-size:16px; font-weight:800; color:var(--primary-dark);">$${b.total.toLocaleString("es-MX")} MXN</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              <span class="channel-pill menudeo">🛍️ Menudeo: $${b.menudeoTotal.toLocaleString("es-MX")}</span>
+              <span class="channel-pill mayoreo">★ Mayoreo: $${b.mayoreoTotal.toLocaleString("es-MX")}</span>
+            </div>
+          </div>
+        `
+        )
+        .join("");
     }
 
     function openModal(id) {
@@ -4731,6 +5396,7 @@
 
         const newOrder = {
           folio,
+          createdAtISO: new Date().toISOString(),
           date: new Date().toLocaleDateString("es-MX"),
           clientName: name,
           phone,
@@ -4740,6 +5406,7 @@
           totalUnits: totals.totalPieces,
           statusLabel,
           warehouseNote: "",
+          salesChannel: totals.useWholesalePricing ? "mayoreo" : "menudeo",
           useWholesalePricing: totals.useWholesalePricing,
           items: detailedItems
         };
@@ -5482,7 +6149,7 @@
       const cleanEmail = rawInput.toLowerCase();
       const digits = normalizePhoneDigits(rawInput);
 
-      for (const key of ["admin", "warehouse"]) {
+      for (const key of ["admin", "warehouse", "wholesale_shared", "retail_shared"]) {
         const staff = state.staffAccounts[key];
         if (!staff) continue;
         const staffUser = normalizeUsername(staff.username);
@@ -5504,9 +6171,17 @@
               role: staff.role
             });
             closeModal("authModal");
-            await loadSharedOrdersFromCloud();
-            renderOrdersTray();
-            showToast(key === "admin" ? "Sesión Admin activada" : "Sesión Bodega activada · Pedidos, Escáner e Inventario listos");
+            if (key === "admin" || key === "warehouse") {
+              await loadSharedOrdersFromCloud();
+              renderOrdersTray();
+            }
+            const welcomeMap = {
+              admin: "Sesión Super Admin activada",
+              warehouse: "Sesión Bodega activada · Pedidos, Escáner e Inventario listos",
+              wholesale_shared: "★ Acceso Mayoreo activado · Precios mayoristas listos",
+              retail_shared: "🛍️ Cuenta Menudeo activada · Catálogo listo"
+            };
+            showToast(welcomeMap[key] || "Sesión iniciada");
           } else {
             showToast("Contraseña incorrecta");
           }
@@ -6066,7 +6741,7 @@
       const adminBtn = document.getElementById("adminBtn");
       if (adminBtn) {
         adminBtn.style.display = isInventoryAccount() ? "inline-flex" : "none";
-        adminBtn.textContent = isAdminAccount() ? "⚙️ Panel Admin" : "📦 Inventario";
+        adminBtn.textContent = isAdminAccount() ? "⚙️ Super Admin" : "📦 Inventario";
       }
 
       const ordersTrayBtn = document.getElementById("ordersTrayBtn");

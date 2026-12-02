@@ -1613,6 +1613,13 @@
         username: "bodega",
         initialPass: "bodega2026",
         displayName: "Bodega"
+      },
+      wholesaleShared: {
+        accountKey: "wholesaleShared",
+        role: "wholesale",
+        username: "mayoreo",
+        initialPass: "mayoreoks2026",
+        displayName: "Clienta Mayorista"
       }
     };
 
@@ -1819,8 +1826,25 @@
           email: "",
           phone: "",
           passHash: null
+        },
+        wholesaleShared: {
+          accountKey: "wholesaleShared",
+          role: "wholesale",
+          username: "mayoreo",
+          displayName: "Clienta Mayorista",
+          email: "",
+          phone: "",
+          passHash: null
         }
       },
+      adminMainTab: "ingresos",
+      adminSubTabs: {
+        productos: "alta",
+        usuarios: "acceso_mayoreo",
+        administracion: "banners"
+      },
+      incomePeriod: "weekly",
+      incomeStatusFilter: "all",
       registeredClients: [],
       sharedOrders: [],
       selectedShades: {},
@@ -1829,7 +1853,7 @@
         {
           id: 1,
           title: "Catálogo de Cosméticos · Menudeo y Mayoreo",
-          subtitle: "Compra libre al menudeo o activa mayoreo desde $1,000 MXN de subtotal (manteniendo $1,000+ en el total final).",
+          subtitle: "Compra al menudeo sin mínimo o inicia sesión con tu contraseña de Mayoreo para tarifas preferenciales.",
           imageUrl: "",
           active: true
         },
@@ -2396,21 +2420,26 @@
           .limit(100);
         if (error || !Array.isArray(data)) return;
 
-        const cloudMapped = data.map((row) => ({
-          cloudId: row.id,
-          folio: row.folio,
-          date: row.created_at ? new Date(row.created_at).toLocaleDateString("es-MX") : new Date().toLocaleDateString("es-MX"),
-          clientName: row.client_name || "Clienta",
-          phone: row.client_phone || "",
-          clientAddress: row.client_address || "",
-          deliveryType: row.delivery_type || "",
-          total: Number(row.total) || 0,
-          totalUnits: Number(row.total_units) || 0,
-          statusLabel: row.status_label || "Pendiente",
-          warehouseNote: row.warehouse_note || "",
-          useWholesalePricing: Number(row.total) >= WHOLESALE_THRESHOLD,
-          items: Array.isArray(row.items) ? row.items : []
-        }));
+        const cloudMapped = data.map((row) => {
+          const lbl = String(row.status_label || "");
+          const isWh = lbl.toLowerCase().includes("mayorista") || lbl.toLowerCase().includes("mayoreo");
+          return {
+            cloudId: row.id,
+            folio: row.folio,
+            createdAtIso: row.created_at || new Date().toISOString(),
+            date: row.created_at ? new Date(row.created_at).toLocaleDateString("es-MX") : new Date().toLocaleDateString("es-MX"),
+            clientName: row.client_name || "Clienta",
+            phone: row.client_phone || "",
+            clientAddress: row.client_address || "",
+            deliveryType: row.delivery_type || "",
+            total: Number(row.total) || 0,
+            totalUnits: Number(row.total_units) || 0,
+            statusLabel: row.status_label || "Pendiente",
+            warehouseNote: row.warehouse_note || "",
+            useWholesalePricing: isWh,
+            items: Array.isArray(row.items) ? row.items : []
+          };
+        });
 
         const localOnly = state.sharedOrders.filter(
           (loc) => !cloudMapped.some((cld) => cld.folio === loc.folio)
@@ -2631,7 +2660,7 @@
     }
 
     async function ensureStaffHashesInitialized() {
-      for (const key of ["admin", "warehouse"]) {
+      for (const key of ["admin", "warehouse", "wholesaleShared"]) {
         const def = DEFAULT_STAFF_CREDENTIALS[key];
         if (!state.staffAccounts[key]) {
           state.staffAccounts[key] = {
@@ -2773,6 +2802,12 @@
           if (!state.activeCategory) state.activeCategory = "Todos";
           if (!state.activeBrand) state.activeBrand = "Todas";
           if (!state.trayStatusTab) state.trayStatusTab = "pending";
+          if (
+            !state.draftFolio ||
+            state.sharedOrders.some((o) => String(o.folio || "").toLowerCase() === String(state.draftFolio).toLowerCase())
+          ) {
+            state.draftFolio = "KS-" + Math.floor(1000 + Math.random() * 9000);
+          }
         }
         if (parsed && parsed.userStores) {
           Object.assign(userStores, parsed.userStores);
@@ -2798,6 +2833,10 @@
 
     function isWholesaleAccount() {
       return Boolean(state.user && (state.user.role === "wholesale" || state.user.role === "admin"));
+    }
+
+    function isSharedWholesaleAccount() {
+      return Boolean(state.user && state.user.isSharedWholesale);
     }
 
     function getCurrentStore() {
@@ -2829,7 +2868,7 @@
       const delEl = document.getElementById("custDelivery");
       if (!nameEl || !phoneEl || !addrEl || !delEl) return;
 
-      if (state.user && state.user.role !== "admin" && state.user.role !== "warehouse") {
+      if (state.user && state.user.role !== "admin" && state.user.role !== "warehouse" && !state.user.isSharedWholesale) {
         if (!nameEl.value.trim()) nameEl.value = state.user.name || "";
         if (!phoneEl.value.trim() && state.user.phone && state.user.phone !== "Sin teléfono") {
           phoneEl.value = state.user.phone;
@@ -3225,9 +3264,9 @@
 
       const lines = [
         isReady ? formatWarehouseFulfilledBanner(ord.folio) : `*KS Cosmetics · Orden de ${clientName}*`,
-        isReady ? "" : `*Número de orden: #${ord.folio}* · *${ord.statusLabel || "Pedido"}*`,
+        isReady ? `*Folio surtido: #${ord.folio}*` : `*Número de orden: #${ord.folio}* · *${ord.statusLabel || "Pedido"}*`,
         `Clienta: *${clientName}*`,
-        `Abrir en app: ${appOrderUrl}`,
+        isReady ? "" : `Abrir en app: ${appOrderUrl}`,
         `*${unitsCount} ${unitsCount === 1 ? "unidad" : "unidades"}*`,
         ord.phone ? `Tel: ${ord.phone}` : "",
         ord.clientAddress ? `Dirección: ${ord.clientAddress}` : "",
@@ -3279,11 +3318,28 @@
       window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
     }
 
+    function isFolioAlreadyFulfilled(folio) {
+      const clean = String(folio || "").trim().toLowerCase();
+      if (!clean) return false;
+      const inShared = state.sharedOrders.find((o) => String(o.folio || "").trim().toLowerCase() === clean);
+      if (inShared && isOrderFulfilled(inShared)) return true;
+      for (const st of Object.values(userStores)) {
+        if (!st || !Array.isArray(st.orders)) continue;
+        const inUser = st.orders.find((o) => String(o.folio || "").trim().toLowerCase() === clean);
+        if (inUser && isOrderFulfilled(inUser)) return true;
+      }
+      return false;
+    }
+
     function startPickSessionByFolio(folio) {
       if (!isStaffTrayAccount()) return;
       const ord = state.sharedOrders.find((o) => String(o.folio || "") === String(folio || ""));
       if (!ord || !Array.isArray(ord.items) || !ord.items.length) {
         showToast("No se encontraron artículos en ese pedido");
+        return;
+      }
+      if (isOrderFulfilled(ord) || isFolioAlreadyFulfilled(ord.folio)) {
+        showToast(`⚠️ El folio #${ord.folio} ya fue surtido anteriormente`);
         return;
       }
       const clientKey = buildClientGroupKey(ord.clientName, ord.phone);
@@ -3303,7 +3359,7 @@
         const pending = state.sharedOrders.find(
           (o) => !isOrderFulfilled(o) && Array.isArray(o.items) && o.items.length
         );
-        const chosen = pending || state.sharedOrders.find((o) => Array.isArray(o.items) && o.items.length);
+        const chosen = pending;
         if (chosen) {
           const clientKey = buildClientGroupKey(chosen.clientName, chosen.phone);
           startPickSession(chosen.folio, chosen.items, {
@@ -3347,6 +3403,10 @@
         showToast("Esta orden no tiene productos");
         return;
       }
+      if (isOrderFulfilled(ord) || isFolioAlreadyFulfilled(ord.folio)) {
+        showToast(`⚠️ El folio #${ord.folio} ya fue surtido anteriormente`);
+        return;
+      }
       startPickSession(ord.folio, ord.items, {
         clientName: ord.clientName || "Clienta",
         clientKey: buildClientGroupKey(ord.clientName, ord.phone),
@@ -3357,6 +3417,10 @@
 
     function startPickSession(folio, rawItems, meta = {}) {
       if (!isStaffTrayAccount()) return;
+      if (isFolioAlreadyFulfilled(folio)) {
+        showToast(`⚠️ El folio #${folio} ya está surtido y cerrado`);
+        return;
+      }
       closeAllSubModalsBeforeScanner();
 
       const grouped = new Map();
@@ -3864,7 +3928,7 @@
       const baseTitle = (slide && slide.title ? slide.title : "").trim() || "KS Cosmetics Mayoreo";
       const baseSub =
         (slide && slide.subtitle ? slide.subtitle : "").trim() ||
-        "Compra libre al menudeo o activa mayoreo desde $1,000 MXN de subtotal.";
+        "Compra al menudeo sin mínimo o inicia sesión con tu clave de Mayoreo para precios preferenciales.";
 
       const titleText = isAdminAccount()
         ? `${baseTitle} · Vista Administradora`
@@ -4065,8 +4129,8 @@
           const isFav = store.favorites.includes(p.id);
           const mainPrice = wholesaleUser ? p.wholesale : p.retail;
           const secondaryText = wholesaleUser
-            ? `Público: $${p.retail}`
-            : `Mayoreo: $${p.wholesale}`;
+            ? `Público: $${p.retail} · Tarifa Mayoreo`
+            : `Precio Menudeo`;
           const selectedQty = getCartQtyForSelection(p.id, activeShade);
           const escapedShade = activeShade.replace(/'/g, "\\'");
 
@@ -4174,7 +4238,7 @@
           ${
             wholesaleUser
               ? `<span class="price-main">Tu precio Mayoreo: $${p.wholesale} MXN</span><span class="price-sub">Precio público: $${p.retail} MXN</span>`
-              : `<span class="price-main">Menudeo: $${p.retail} MXN</span><span class="price-main">Mayoreo: $${p.wholesale} MXN</span>`
+              : `<span class="price-main">Precio Menudeo: $${p.retail} MXN</span><span class="price-sub">¿Tienes cuenta Mayoreo? Inicia sesión para ver tu tarifa preferencial.</span>`
           }
         </div>
 
@@ -4288,26 +4352,19 @@
         };
       }
 
-      const unlockedBySubtotal = !forceRetail && retailSubtotal >= WHOLESALE_THRESHOLD;
-      const meetsFinalWholesaleTotal = unlockedBySubtotal && wholesaleTotal >= WHOLESALE_THRESHOLD;
-      const useWholesalePricing = unlockedBySubtotal;
-      const finalTotal = useWholesalePricing ? wholesaleTotal : retailSubtotal;
-
       return {
         wholesaleUser: false,
         forcedRetail: Boolean(forceRetail),
         totalPieces,
         retailSubtotal,
         wholesaleTotal,
-        unlockedBySubtotal,
-        meetsFinalWholesaleTotal,
-        useWholesalePricing,
-        finalTotal,
-        savings: Math.max(0, retailSubtotal - finalTotal),
-        missingSubtotalForUnlock: Math.max(0, WHOLESALE_THRESHOLD - retailSubtotal),
-        missingFinalWholesaleTotal: unlockedBySubtotal
-          ? Math.max(0, WHOLESALE_THRESHOLD - wholesaleTotal)
-          : 0
+        unlockedBySubtotal: false,
+        meetsFinalWholesaleTotal: false,
+        useWholesalePricing: false,
+        finalTotal: retailSubtotal,
+        savings: 0,
+        missingSubtotalForUnlock: 0,
+        missingFinalWholesaleTotal: 0
       };
     }
 
@@ -4445,8 +4502,8 @@
           <div class="status-banner ${wholesaleUser ? "status-wholesale-ok" : "status-retail"}">
             ${
               wholesaleUser
-                ? "Tarifa mayorista activa en tu sesión."
-                : "Compra libre al menudeo. Desde $1,000 MXN de subtotal se aplica mayoreo (con total final de $1,000+ MXN)."
+                ? "★ Tarifa Mayorista activa en tu sesión."
+                : "Compra al menudeo sin mínimo. Para acceder a precios de Mayoreo inicia sesión con tu usuario y contraseña de Mayorista."
             }
           </div>
           <div class="summary-total">
@@ -4512,25 +4569,13 @@
       if (totals.wholesaleUser) {
         bannerHtml = `
           <div class="status-banner status-wholesale-ok">
-            ★ Precios de mayoreo aplicados directamente en toda tu bolsa.
-          </div>
-        `;
-      } else if (!totals.unlockedBySubtotal) {
-        bannerHtml = `
-          <div class="status-banner status-retail">
-            Pedido al <strong>Menudeo</strong> disponible sin mínimo. Te faltan <strong>$${totals.missingSubtotalForUnlock} MXN</strong> de subtotal para desbloquear mayoreo.
-          </div>
-        `;
-      } else if (!totals.meetsFinalWholesaleTotal) {
-        bannerHtml = `
-          <div class="status-banner status-pending-total">
-            Subtotal de $1,000+ alcanzado: con descuento mayorista va en <strong>$${totals.finalTotal} MXN</strong>. Agrega <strong>$${totals.missingFinalWholesaleTotal} MXN</strong> más en mayoreo para llegar a <strong>$1,000 MXN</strong> de total final, o envía tu pedido como <strong>Menudeo</strong>.
+            ★ Tarifa Mayorista activa en toda tu bolsa.
           </div>
         `;
       } else {
         bannerHtml = `
-          <div class="status-banner status-wholesale-ok">
-            ¡Mayoreo activo! Subtotal y total final de $1,000+ MXN cumplidos.
+          <div class="status-banner status-retail">
+            Pedido al <strong>Menudeo</strong>. Si eres clienta mayorista, inicia sesión con tu contraseña de Mayoreo en <strong>👤 Cuenta</strong>.
           </div>
         `;
       }
@@ -4624,10 +4669,7 @@
 
         const totals = getCartTotals(forceRetail);
 
-        if (!totals.wholesaleUser && totals.unlockedBySubtotal && !totals.meetsFinalWholesaleTotal) {
-          showToast(`Agrega $${totals.missingFinalWholesaleTotal} MXN más en mayoreo o elige Confirmar como Menudeo`);
-          return;
-        }
+
 
         const nameEl = document.getElementById("custName");
         const phoneEl = document.getElementById("custPhone");
@@ -4654,7 +4696,13 @@
           }
         }
 
-        const folio = state.draftFolio || ("KS-" + Math.floor(1000 + Math.random() * 9000));
+        let folio = state.draftFolio || ("KS-" + Math.floor(1000 + Math.random() * 9000));
+        while (
+          state.sharedOrders.some((o) => String(o.folio || "").toLowerCase() === folio.toLowerCase()) ||
+          isFolioAlreadyFulfilled(folio)
+        ) {
+          folio = "KS-" + Math.floor(1000 + Math.random() * 9000);
+        }
         state.draftFolio = "KS-" + Math.floor(1000 + Math.random() * 9000);
 
         const statusLabel = isAdminAccount()
@@ -4663,9 +4711,7 @@
             ? "Orden Bodega · Pendiente"
             : totals.wholesaleUser
               ? "Mayorista · Pendiente"
-              : totals.meetsFinalWholesaleTotal
-                ? "Mayoreo ($1,000+) · Pendiente"
-                : "Menudeo · Pendiente";
+              : "Menudeo · Pendiente";
 
         const detailedItems = store.cart.map((item) => {
           const p = state.products.find((prod) => Number(prod.id) === Number(item.prodId));
@@ -4694,6 +4740,7 @@
 
         const newOrder = {
           folio,
+          createdAtIso: new Date().toISOString(),
           date: new Date().toLocaleDateString("es-MX"),
           clientName: name,
           phone,
@@ -5118,7 +5165,7 @@
                       ? "📦 Bodega (Pedidos, Escáner e Inventario)"
                       : isW
                         ? "★ Clienta Mayorista"
-                        : "Clienta Registrada (Menudeo / Mayoreo $1,000+)"
+                        : "Clienta Registrada (Tarifa Menudeo)"
                 }
               </span>
             </p>
@@ -5421,10 +5468,11 @@
         role: userObj.role
       };
 
-      const isStaff = state.user.role === "admin" || state.user.role === "warehouse";
-      document.getElementById("custName").value = isStaff ? "" : state.user.name;
-      document.getElementById("custPhone").value = isStaff ? "" : state.user.phone;
-      document.getElementById("custAddress").value = isStaff ? "" : (state.user.address || state.lastCheckoutAddress || "");
+      state.user.isSharedWholesale = Boolean(userObj.isSharedWholesale);
+      const skipPrefill = state.user.role === "admin" || state.user.role === "warehouse" || state.user.isSharedWholesale;
+      document.getElementById("custName").value = skipPrefill ? "" : state.user.name;
+      document.getElementById("custPhone").value = skipPrefill ? "" : state.user.phone;
+      document.getElementById("custAddress").value = skipPrefill ? "" : (state.user.address || state.lastCheckoutAddress || "");
       document.getElementById("custDelivery").value = state.lastCheckoutDelivery || "";
 
       savePersistentState();
@@ -5445,7 +5493,7 @@
       const cleanEmail = rawInput.toLowerCase();
       const digits = normalizePhoneDigits(rawInput);
 
-      for (const key of ["admin", "warehouse"]) {
+      for (const key of ["admin", "warehouse", "wholesaleShared"]) {
         const staff = state.staffAccounts[key];
         if (!staff) continue;
         const staffUser = normalizeUsername(staff.username);
@@ -5464,12 +5512,21 @@
               phone: staff.phone || "Sin teléfono",
               username: staff.username,
               email: staff.email || "",
-              role: staff.role
+              role: staff.role,
+              isSharedWholesale: key === "wholesaleShared"
             });
             closeModal("authModal");
-            await loadSharedOrdersFromCloud();
-            renderOrdersTray();
-            showToast(key === "admin" ? "Sesión Admin activada" : "Sesión Bodega activada · Pedidos, Escáner e Inventario listos");
+            if (key === "admin" || key === "warehouse") {
+              await loadSharedOrdersFromCloud();
+              renderOrdersTray();
+            }
+            showToast(
+              key === "admin"
+                ? "Sesión Superadmin activada"
+                : key === "warehouse"
+                  ? "Sesión Bodega activada · Pedidos, Escáner e Inventario listos"
+                  : "★ Acceso Mayoreo activado · Precios de mayoreo desbloqueados"
+            );
           } else {
             showToast("Contraseña incorrecta");
           }
